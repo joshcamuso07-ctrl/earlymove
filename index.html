@@ -146,32 +146,51 @@ const money=n=>"$"+Number(n).toFixed(4);
 
 const compact=n=>Number(n).toLocaleString("en-US",{notation:"compact",maximumFractionDigits:2});
 
-async function fetchChart(symbol){
-
- const target="https://query1.finance.yahoo.com/v8/finance/chart/"+encodeURIComponent(symbol)+"?range=3mo&interval=1d";
-
- const proxy="https://api.allorigins.win/raw?url="+encodeURIComponent(target);
-
- const controller=new AbortController();
-
- const timeout=setTimeout(()=>controller.abort(),15000);
-
- try{
-
-  const response=await fetch(proxy,{signal:controller.signal,cache:"no-store"});
-
-  if(!response.ok)throw new Error("The data proxy returned HTTP "+response.status);
-
-  const data=await response.json();
-
-  if(data.chart?.error)throw new Error(data.chart.error.description||"Yahoo Finance rejected this ticker.");
-
-  if(!data.chart?.result?.length)throw new Error("No stock data found. Check the ticker.");
-
-  return data.chart.result[0];
-
- }finally{clearTimeout(timeout);}
-
+async function fetchChart(symbol) {
+  const target =
+    "https://query1.finance.yahoo.com/v8/finance/chart/" +
+    encodeURIComponent(symbol) +
+    "?range=3mo&interval=1d";
+  const proxies = [
+    "https://api.allorigins.win/raw?url=" +
+      encodeURIComponent(target),
+    "https://corsproxy.io/?" +
+      encodeURIComponent(target),
+    "https://api.codetabs.com/v1/proxy?quest=" +
+      encodeURIComponent(target)
+  ];
+  let lastError;
+  for (const proxy of proxies) {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 12000);
+    try {
+      const response = await fetch(proxy, {
+        signal: controller.signal,
+        cache: "no-store"
+      });
+      if (!response.ok) {
+        throw new Error("HTTP " + response.status);
+      }
+      const data = await response.json();
+      if (data.chart?.error) {
+        throw new Error(
+          data.chart.error.description || "Yahoo Finance rejected the ticker."
+        );
+      }
+      if (!data.chart?.result?.length) {
+        throw new Error("No stock data returned.");
+      }
+      return data.chart.result[0];
+    } catch (error) {
+      lastError = error;
+    } finally {
+      clearTimeout(timeout);
+    }
+  }
+  throw new Error(
+    "All market-data sources failed. Last error: " +
+    (lastError?.message || "Unknown error")
+  );
 }
 
 async function analyze(){
@@ -323,3 +342,4 @@ $("ticker").addEventListener("keydown",e=>{if(e.key==="Enter")analyze();});
 </body>
 
 </html>
+
