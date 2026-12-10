@@ -1,149 +1,317 @@
-<!doctype html>
+
+
+<!DOCTYPE html>
+
 <html lang="en">
+
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#0b1220"><title>EarlyMove — Stock Research</title>
+
+<meta charset="UTF-8">
+
+<meta name="viewport" content="width=device-width,initial-scale=1">
+
+<title>EarlyMove</title>
+
 <style>
-:root{--bg:#0b1220;--card:#142037;--card2:#1b2a45;--line:#2a3b59;--txt:#f3f6ff;--muted:#a4b2ca;--green:#4ce0a0;--yellow:#ffd166;--red:#ff7d87;--blue:#9dbbff}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--txt);font:15px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
-.wrap{max-width:720px;margin:auto;padding:env(safe-area-inset-top) 15px calc(25px + env(safe-area-inset-bottom))}
-header{display:flex;justify-content:space-between;align-items:center;padding:20px 0 15px}.logo{font-size:25px;font-weight:900;letter-spacing:-.8px}.logo span{color:var(--green)}
-button,input{font:inherit}button{border:0;cursor:pointer;font-weight:800}
-.smallbtn{background:var(--card2);color:var(--txt);border:1px solid var(--line);padding:8px 11px;border-radius:9px;font-size:12px}
-h1{font-size:24px;line-height:1.12;margin:10px 0 7px}.muted{color:var(--muted)}.intro{font-size:13px;line-height:1.5;margin-bottom:16px;color:var(--muted)}
-.search{display:flex;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:8px}
-.search input{flex:1;min-width:0;background:transparent;color:var(--txt);border:0;outline:0;padding:9px;font-size:17px;text-transform:uppercase}
-.go{background:var(--green);color:#062318;border-radius:10px;padding:0 17px}
-.hint{font-size:11px;color:var(--muted);margin:8px 3px 0}
-.card{background:var(--card);border:1px solid var(--line);border-radius:15px;padding:15px;margin-top:13px}
-.hidden{display:none!important}
-.company{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}.symbol{font-size:20px;font-weight:900}.companyname{font-size:12px;color:var(--muted);margin-top:3px}.price{font-size:26px;font-weight:850;text-align:right}.change{text-align:right;font-size:13px;margin-top:3px}
-.verdict{border-radius:12px;padding:14px;margin-top:13px;background:#1d302f;border:1px solid #31554a}.verdict.wait{background:#332d1c;border-color:#64532c}.verdict.avoid{background:#38232a;border-color:#63343f}
-.verdicttop{display:flex;justify-content:space-between;gap:10px;align-items:center}.verdict strong{font-size:19px}.tag{font-size:11px;font-weight:800;padding:5px 8px;border-radius:7px;background:#24483c;color:var(--green)}.tag.wait{background:#504322;color:var(--yellow)}.tag.avoid{background:#552e37;color:#ffabb2}
-.verdict p{font-size:13px;line-height:1.5;margin:8px 0 0;color:#d8e3f4}
-.metrics{display:grid;grid-template-columns:repeat(2,1fr);gap:9px;margin-top:12px}.metric{padding:12px;background:#0e192b;border-radius:10px}.metric small{display:block;color:var(--muted);font-size:11px}.metric b{display:block;font-size:17px;margin-top:5px}
-h2{font-size:16px;margin:0 0 12px}.bar{height:7px;border-radius:9px;background:#293b58;overflow:hidden;margin-top:8px}.bar>i{display:block;height:100%;background:var(--green)}
-.scenarios{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.scenario{background:#0e192b;border-radius:10px;padding:10px}.scenario small{color:var(--muted);font-size:10px}.scenario b{display:block;font-size:15px;margin-top:5px}.scenario em{font-size:11px;font-style:normal}
-.newsitem{padding:12px 0;border-top:1px solid var(--line)}.newsitem:first-of-type{border-top:0;padding-top:0}.newsitem a{color:var(--txt);text-decoration:none;font-weight:700;font-size:14px;line-height:1.35}.newsmeta{font-size:11px;color:var(--muted);margin-top:5px}
-.settings input{width:100%;background:#0c1728;border:1px solid var(--line);color:var(--txt);padding:12px;border-radius:10px;margin:7px 0 9px}
-.primary{width:100%;padding:13px;background:var(--green);color:#062318;border-radius:10px}
-.note{font-size:11px;line-height:1.5;color:var(--muted);margin-top:10px}.error{background:#40252d;color:#ffd8dd;padding:11px;border-radius:9px;font-size:13px;margin-top:12px}
-.loading{color:var(--yellow);font-size:13px;padding:13px 2px}
-.footer{font-size:11px;color:var(--muted);line-height:1.5;margin:16px 2px 28px}
-@media(min-width:560px){.metrics{grid-template-columns:repeat(4,1fr)}}
-</style></head>
-<body><div class="wrap">
-<header><div class="logo">Early<span>Move</span></div><button class="smallbtn" id="settingsBtn">Data setup ⚙</button></header>
-<h1>Look up a stock.<br>Get the whole picture.</h1>
-<div class="intro">Enter one ticker. EarlyMove pulls its quote, trading volume, recent company news and a clear risk read.</div>
-<div class="search"><input id="ticker" placeholder="ENTER TICKER (e.g. ATOS)" maxlength="12" autocapitalize="characters"><button class="go" id="analyze">Analyze</button></div>
-<div class="hint">U.S. stocks · One ticker at a time · Free Finnhub account required</div>
-<div id="status"></div>
-<section id="result" class="hidden">
- <div class="card">
-  <div class="company"><div><div class="symbol" id="sym"></div><div class="companyname" id="co"></div></div><div><div class="price" id="price"></div><div class="change" id="change"></div></div></div>
-  <div class="verdict" id="verdict"><div class="verdicttop"><strong id="rating"></strong><span class="tag" id="tag"></span></div><p id="reason"></p></div>
-  <div class="metrics">
-   <div class="metric"><small>TODAY'S VOLUME</small><b id="vol">—</b></div>
-   <div class="metric"><small>20-DAY AVG. VOLUME</small><b id="avgvol">—</b></div>
-   <div class="metric"><small>RELATIVE VOLUME</small><b id="relvol">—</b></div>
-   <div class="metric"><small>MARKET CAP</small><b id="mcap">—</b></div>
-  </div>
-  <div class="note" id="updated"></div>
- </div>
- <div class="card">
-  <h2>Possible price movement</h2>
-  <div class="scenarios">
-   <div class="scenario"><small>LOW CASE</small><b id="low"></b><em class="red" id="lowpct"></em></div>
-   <div class="scenario"><small>BASE RANGE</small><b id="base"></b><em id="basepct"></em></div>
-   <div class="scenario"><small>HIGH CASE</small><b id="high"></b><em class="green" id="highpct"></em></div>
-  </div>
-  <div class="note" id="scenarioNote">Illustrative volatility bands, not a prediction or price target.</div>
- </div>
- <div class="card"><h2>Recent company news <span class="muted" style="font-size:11px;font-weight:400">· newest first</span></h2><div id="news"></div></div>
- <div class="card"><h2>What stands out</h2><div id="checks" class="note"></div></div>
-</section>
-<section class="card settings hidden" id="settings">
- <h2>Connect free market data</h2>
- <div class="note">Create a free personal API key at Finnhub, then paste it here. Your key is saved only in this browser on this phone.</div>
- <p><a href="https://finnhub.io/register" target="_blank" rel="noopener" style="color:var(--blue)">Get a free Finnhub API key ↗</a></p>
- <label for="apiKey" class="note">Finnhub API key</label><input id="apiKey" type="password" placeholder="Paste your API key">
- <button class="primary" id="saveKey">Save key</button>
- <button class="smallbtn" style="margin-top:8px" id="removeKey">Remove saved key</button>
- <div class="note">Free-plan limits and data entitlements are controlled by Finnhub. Quotes may be delayed or unavailable for some securities. This app does not sell or transmit your key to us.</div>
-</section>
-<div class="footer">EarlyMove is a research aid, not a broker or financial adviser. The verdict is a rule-based screen, not a guarantee. Volatility ranges use recent historical price movement; they are not forecasts. Always check the spread, liquidity, SEC filings and dilution risk before trading. I'm not a financial advisor.</div>
+
+*{box-sizing:border-box}
+
+body{margin:0;background:#0b1020;color:#edf2ff;font-family:Arial,sans-serif;padding:18px}
+
+.wrap{max-width:650px;margin:auto}
+
+h1{font-size:30px;margin:8px 0;color:#70e0b0}
+
+.sub{color:#9eabc5;margin-bottom:24px}
+
+.card{background:#151e33;border:1px solid #293752;border-radius:14px;padding:17px;margin:14px 0}
+
+input{width:100%;padding:15px;border-radius:9px;border:1px solid #435474;background:#0b1428;color:white;font-size:18px;text-transform:uppercase}
+
+button{width:100%;padding:15px;border:0;border-radius:9px;background:#70e0b0;color:#07140f;font-size:17px;font-weight:bold;margin-top:10px}
+
+button:disabled{opacity:.5}
+
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+
+.metric{background:#0c1528;border-radius:10px;padding:13px}
+
+.metric small{display:block;color:#9eabc5;margin-bottom:7px}
+
+.metric strong{font-size:20px;overflow-wrap:anywhere}
+
+.verdict{font-size:21px;font-weight:bold;margin:8px 0}
+
+.green{color:#70e0b0}.yellow{color:#ffd36b}.red{color:#ff7777}
+
+.muted{color:#9eabc5;font-size:13px;line-height:1.5}
+
+ul{padding-left:20px;line-height:1.7}
+
+a{color:#70e0b0}
+
+#result{display:none}
+
+</style>
+
+</head>
+
+<body>
+
+<div class="wrap">
+
+<h1>EarlyMove</h1>
+
+<div class="sub">Find stocks showing signs of a move before chasing a breakout.</div>
+
+<div class="card">
+
+<label for="ticker"><b>Enter stock ticker</b></label>
+
+<input id="ticker" placeholder="Example: MOBX" maxlength="12">
+
+<button id="go" onclick="analyze()">ANALYZE STOCK</button>
+
+<p class="muted">No API key required. Data is retrieved from Yahoo Finance. Some symbols or requests may not be available.</p>
+
+<div id="status" class="muted"></div>
+
 </div>
+
+<div id="result">
+
+<div class="card">
+
+<div class="muted" id="company"></div>
+
+<div class="verdict" id="verdict"></div>
+
+<div id="reason" class="muted"></div>
+
+</div>
+
+<div class="card">
+
+<div class="grid">
+
+<div class="metric"><small>Latest price</small><strong id="price">—</strong></div>
+
+<div class="metric"><small>Daily change</small><strong id="change">—</strong></div>
+
+<div class="metric"><small>Latest volume</small><strong id="volume">—</strong></div>
+
+<div class="metric"><small>Relative volume</small><strong id="rvol">—</strong></div>
+
+<div class="metric"><small>20-day average volume</small><strong id="avgvol">—</strong></div>
+
+<div class="metric"><small>5-day change</small><strong id="five">—</strong></div>
+
+</div>
+
+</div>
+
+<div class="card">
+
+<h3>What the data suggests</h3>
+
+<ul id="signals"></ul>
+
+</div>
+
+<div class="card">
+
+<h3>Potential trade levels</h3>
+
+<div class="grid">
+
+<div class="metric"><small>Reference price</small><strong id="entry">—</strong></div>
+
+<div class="metric"><small>Risk line (-5%)</small><strong id="stop">—</strong></div>
+
+<div class="metric"><small>Target (+10%)</small><strong id="target">—</strong></div>
+
+<div class="metric"><small>Target (+20%)</small><strong id="target2">—</strong></div>
+
+</div>
+
+<p class="muted">Illustrative levels only, not verified support/resistance or a recommendation to buy. Actual execution prices may differ.</p>
+
+</div>
+
+<div class="card">
+
+<h3>Recent headlines</h3>
+
+<div id="news" class="muted">News not loaded.</div>
+
+</div>
+
+</div>
+
+<div class="muted">EarlyMove is a research tool, not financial advice. Yahoo Finance data may be delayed, incomplete, or unavailable. Always verify prices and volume with your broker before trading.</div>
+
+</div>
+
 <script>
+
 const $=id=>document.getElementById(id);
-const KEY="earlymove_finnhub_key";
-let token=localStorage.getItem(KEY)||"";
-$("apiKey").value=token;
-$("settingsBtn").onclick=()=>{$("settings").classList.toggle("hidden");window.scrollTo({top:document.body.scrollHeight,behavior:"smooth"})};
-$("saveKey").onclick=()=>{token=$("apiKey").value.trim();if(!token){alert("Paste your Finnhub API key first.");return}localStorage.setItem(KEY,token);$("settings").classList.add("hidden");$("status").innerHTML='<div class="hint">API key saved on this device. Enter a ticker to analyze it.</div>'};
-$("removeKey").onclick=()=>{localStorage.removeItem(KEY);token="";$("apiKey").value="";alert("Saved key removed from this browser.")};
-function fmt(n){if(!Number.isFinite(n))return "—";if(n>=1e9)return "$"+(n/1e9).toFixed(2)+"B";if(n>=1e6)return "$"+(n/1e6).toFixed(1)+"M";return "$"+n.toLocaleString()}
-function shares(n){if(!Number.isFinite(n))return "—";if(n>=1e9)return (n/1e9).toFixed(2)+"B";if(n>=1e6)return (n/1e6).toFixed(2)+"M";if(n>=1e3)return (n/1e3).toFixed(1)+"K";return Math.round(n).toLocaleString()}
-function money(n){return "$"+n.toFixed(n<1?4:2)}
-function dateStr(ts){return new Date(ts*1000).toLocaleString()}
-async function api(path){const r=await fetch("https://finnhub.io/api/v1/"+path+"&token="+encodeURIComponent(token));if(!r.ok)throw new Error("Finnhub returned HTTP "+r.status);return r.json()}
-async function analyze(){
- const ticker=$("ticker").value.trim().toUpperCase();
- if(!/^[A-Z][A-Z0-9.-]{0,11}$/.test(ticker)){showError("Enter a valid ticker symbol, such as ATOS.");return}
- if(!token){$("settings").classList.remove("hidden");showError("First connect your free Finnhub API key below.");return}
- $("result").classList.add("hidden");$("status").innerHTML='<div class="loading">Pulling quote, volume, company details and news…</div>';$("analyze").disabled=true;
- try{
-  const now=Math.floor(Date.now()/1000),from=now-60*86400;
-  const [q,p,c,n]=await Promise.all([
-   api("quote?symbol="+encodeURIComponent(ticker)),
-   api("stock/profile2?symbol="+encodeURIComponent(ticker)),
-   api("stock/candle?symbol="+encodeURIComponent(ticker)+"&resolution=D&from="+from+"&to="+now),
-   api("company-news?symbol="+encodeURIComponent(ticker)+"&from="+new Date(Date.now()-7*86400000).toISOString().slice(0,10)+"&to="+new Date().toISOString().slice(0,10))
-  ]);
-  if(!q||!q.c||!q.pc)throw new Error("No quote found. Check the ticker or whether Finnhub covers this stock.");
-  if(c.s!=="ok"||!c.c?.length)throw new Error("Quote found, but historical volume data is unavailable for this ticker on your data plan.");
-  const last=c.c.length-1,vol=c.v[last]||0,prior=c.v.slice(Math.max(0,last-20),last),avg=prior.length?prior.reduce((a,b)=>a+b,0)/prior.length:0,rv=avg?vol/avg:0;
-  const ranges=[];for(let i=1;i<c.c.length;i++)ranges.push(Math.max(c.h[i]-c.l[i],Math.abs(c.h[i]-c.c[i-1]),Math.abs(c.l[i]-c.c[i-1])));
-  const atr=ranges.slice(-14).reduce((a,b)=>a+b,0)/Math.max(1,ranges.slice(-14).length),atrPct=atr/q.c*100;
-  const move=q.dp||0;
-  const news=(Array.isArray(n)?n:[]).sort((a,b)=>b.datetime-a.datetime).slice(0,8);
-  const headlines=news.map(x=>(x.headline+" "+(x.summary||"")).toLowerCase()).join(" ");
-  const positive=/(contract|award|approval|fda|partnership|acquisition|record revenue|beats estimates|buyout|milestone|raises guidance)/.test(headlines);
-  const negative=/(offering|atm program|dilution|going concern|bankruptcy|default|delisting|reverse split|investigation|lawsuit|misses estimates|layoff)/.test(headlines);
-  let score=0,why=[];
-  if(rv>=3){score+=25;why.push("Volume is at least 3× the prior 20-session average.");}
-  else if(rv>=1.5){score+=15;why.push("Volume is above its recent average.");}
-  else {score-=8;why.push("Volume has not expanded enough to confirm strong interest.");}
-  if(move>=0&&move<=8){score+=15;why.push("Price is green but not yet sharply extended.");}
-  else if(move>8){score-=Math.min(25,(move-8)*2);why.push("The stock has already moved sharply today; chasing is risky.");}
-  else {score-=5;why.push("The stock is down on the session.");}
-  if(positive){score+=12;why.push("Recent headlines include a potentially positive catalyst keyword; verify the actual release.");}
-  if(negative){score-=30;why.push("Recent headlines contain a possible financing, legal or distress warning.");}
-  if(atrPct>15){score-=12;why.push("Recent daily volatility is extremely high.");}
-  score=Math.max(0,Math.min(100,score));
-  let label=score>=65?"WATCH FOR ENTRY":score>=40?"WAIT — NEEDS CONFIRMATION":"AVOID FOR NOW";
-  let type=score>=65?"":score>=40?"wait":"avoid";
-  if(negative){label="AVOID — CHECK RISK";type="avoid"}
-  $("sym").textContent=ticker;$("co").textContent=p.name||"Company profile unavailable";
-  $("price").textContent=money(q.c);$("change").textContent=(move>=0?"+":"")+move.toFixed(2)+"% today";$("change").className="change "+(move>=0?"green":"red");
-  $("rating").textContent=label;$("tag").textContent="SCREEN SCORE "+score+"/100";$("tag").className="tag "+type;$("verdict").className="verdict "+type;
-  $("reason").textContent=why.join(" ");
-  $("vol").textContent=shares(vol);$("avgvol").textContent=shares(avg);$("relvol").textContent=avg?rv.toFixed(2)+"×":"—";
-  $("mcap").textContent=p.marketCapitalization?fmt(p.marketCapitalization*1e6):"—";
-  $("updated").textContent="Quote timestamp: "+(q.t?dateStr(q.t):"not supplied")+". Daily volume is from the latest daily candle; it may be incomplete during market hours.";
-  const lo=q.c-atr,baseLo=q.c-atr*.5,baseHi=q.c+atr*.5,hi=q.c+atr;
-  $("low").textContent=money(lo);$("lowpct").textContent=((lo/q.c-1)*100).toFixed(1)+"%";
-  $("base").textContent=money(baseLo)+"–"+money(baseHi);$("basepct").textContent="±"+(atrPct*.5).toFixed(1)+"%";
-  $("high").textContent=money(hi);$("highpct").textContent="+"+atrPct.toFixed(1)+"%";
-  $("scenarioNote").textContent="Based on recent 14-session average true range (~"+atrPct.toFixed(1)+"% of price). These are one-day volatility illustrations in either direction—not predicted gains or probability-weighted targets.";
-  $("news").innerHTML="";
-  if(!news.length)$("news").innerHTML='<div class="note">No company news returned for the last 7 days.</div>';
-  news.forEach(x=>{const d=document.createElement("div");d.className="newsitem";const a=document.createElement("a");a.href=x.url;a.target="_blank";a.rel="noopener";a.textContent=x.headline||"Untitled article";const m=document.createElement("div");m.className="newsmeta";m.textContent=(x.source||"News")+" · "+dateStr(x.datetime);d.append(a,m);$("news").append(d)});
-  $("checks").innerHTML=why.map(x=>"• "+x).join("<br>")+(p.shareOutstanding? "<br>• Shares outstanding reported by profile: "+shares(p.shareOutstanding*1e6)+".":"");
-  $("status").innerHTML="";$("result").classList.remove("hidden");$("result").scrollIntoView({behavior:"smooth",block:"start"});
- }catch(e){showError(e.message+". Free data providers limit requests and coverage; try again later or check the API key.");}
- finally{$("analyze").disabled=false}
+
+const money=n=>"$"+Number(n).toFixed(4);
+
+const compact=n=>Number(n).toLocaleString("en-US",{notation:"compact",maximumFractionDigits:2});
+
+async function getJSON(url){
+
+ const r=await fetch(url);
+
+ if(!r.ok) throw new Error("Data provider returned HTTP "+r.status);
+
+ return await r.json();
+
 }
-function showError(s){$("status").innerHTML='<div class="error">'+s+'</div>'}
-$("analyze").onclick=analyze;$("ticker").addEventListener("keydown",e=>{if(e.key==="Enter")analyze()});
-</script></body></html>
+
+async function analyze(){
+
+ const symbol=$("ticker").value.trim().toUpperCase().replace(/[^A-Z0-9.^-]/g,"");
+
+ if(!symbol){$("status").textContent="Enter a ticker first.";return;}
+
+ $("go").disabled=true;
+
+ $("result").style.display="none";
+
+ $("status").textContent="Checking price, volume and momentum...";
+
+ try{
+
+  const url="https://query1.finance.yahoo.com/v8/finance/chart/"+encodeURIComponent(symbol)+"?range=3mo&interval=1d";
+
+  const data=await getJSON(url);
+
+  const result=data.chart&&data.chart.result&&data.chart.result[0];
+
+  if(!result) throw new Error("No data found for "+symbol+". Check the ticker.");
+
+  const q=result.indicators.quote[0];
+
+  const closes=(q.close||[]).map(Number);
+
+  const volumes=(q.volume||[]).map(Number);
+
+  const valid=[];
+
+  for(let i=0;i<Math.min(closes.length,volumes.length);i++){
+
+   if(Number.isFinite(closes[i])&&closes[i]>0&&Number.isFinite(volumes[i]))
+
+    valid.push({close:closes[i],volume:volumes[i]});
+
+  }
+
+  if(valid.length<22) throw new Error("Not enough trading history to analyze this ticker.");
+
+  const last=valid[valid.length-1],prev=valid[valid.length-2];
+
+  const avg=valid.slice(-21,-1).reduce((s,x)=>s+x.volume,0)/20;
+
+  const rv=avg>0?last.volume/avg:0;
+
+  const day=(last.close/prev.close-1)*100;
+
+  const five=(last.close/valid[valid.length-6].close-1)*100;
+
+  const recentHigh=Math.max(...valid.slice(-20).map(x=>x.close));
+
+  const aboveLow=last.close>valid[valid.length-6].close;
+
+  const signals=[];
+
+  if(rv>=2)signals.push("Unusual volume: latest daily volume is "+rv.toFixed(2)+" times its prior 20-session average.");
+
+  else signals.push("Volume is not yet unusually high compared with its 20-session average.");
+
+  if(day>0)signals.push("Latest daily close is higher than the previous session.");
+
+  else signals.push("Latest daily close is lower than the previous session.");
+
+  if(five>0)signals.push("Positive five-session price momentum.");
+
+  else signals.push("Negative five-session price momentum.");
+
+  if(last.close>=recentHigh*.97)signals.push("Price is near its highest closing level of the last 20 sessions.");
+
+  else signals.push("Price is below its recent 20-session closing high.");
+
+  let verdict="WAIT — NEEDS CONFIRMATION",cls="yellow",why="The setup does not yet show enough combined evidence.";
+
+  if(rv>=2&&day>0&&five>0&&last.close>=recentHigh*.97){
+
+   verdict="MOMENTUM WATCH",cls="green";
+
+   why="Volume, short-term momentum and price strength are aligned. This is a watch signal, not a buy signal.";
+
+  }else if(day< -5||five< -15){
+
+   verdict="AVOID FOR NOW",cls="red";
+
+   why="Recent price weakness makes this a risky setup.";
+
+  }else if(rv<1){
+
+   why="Volume is below its recent average. Wait for stronger participation.";
+
+  }
+
+  $("company").textContent=(result.meta.shortName||result.meta.longName||symbol)+" ("+symbol+")";
+
+  $("verdict").textContent=verdict;
+
+  $("verdict").className="verdict "+cls;
+
+  $("reason").textContent=why;
+
+  $("price").textContent=money(last.close);
+
+  $("change").textContent=(day>=0?"+":"")+day.toFixed(2)+"%";
+
+  $("volume").textContent=compact(last.volume);
+
+  $("rvol").textContent=rv.toFixed(2)+"x";
+
+  $("avgvol").textContent=compact(avg);
+
+  $("five").textContent=(five>=0?"+":"")+five.toFixed(2)+"%";
+
+  $("signals").innerHTML="";
+
+  signals.forEach(s=>{const li=document.createElement("li");li.textContent=s;$("signals").appendChild(li);});
+
+  $("entry").textContent=money(last.close);
+
+  $("stop").textContent=money(last.close*.95);
+
+  $("target").textContent=money(last.close*1.10);
+
+  $("target2").textContent=money(last.close*1.20);
+
+  $("news").textContent="News headlines are not included in this first version.";
+
+  $("result").style.display="block";
+
+  $("status").textContent="Analysis complete. Daily data may be delayed.";
+
+ }catch(e){
+
+  $("status").textContent="Couldn't retrieve data: "+e.message+". Try again later or check the ticker.";
+
+ }finally{$("go").disabled=false;}
+
+}
+
+$("ticker").addEventListener("keydown",e=>{if(e.key==="Enter")analyze();});
+
+</script>
+
+</body>
+
+</html>
