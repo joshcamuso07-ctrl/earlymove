@@ -8,9 +8,9 @@
 
 <meta charset="UTF-8">
 
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 
-<title>EarlyMove</title>
+<title>EarlyMove Scanner</title>
 
 <style>
 
@@ -18,11 +18,11 @@
 
 body{margin:0;background:#0b1020;color:#edf2ff;font-family:Arial,sans-serif;padding:18px}
 
-.wrap{max-width:650px;margin:auto}
+main{max-width:650px;margin:auto}
 
-h1{font-size:30px;margin:8px 0;color:#70e0b0}
+h1{color:#70e0b0;font-size:30px}
 
-.sub{color:#9eabc5;margin-bottom:24px}
+.sub,.muted{color:#9eabc5;line-height:1.5}
 
 .card{background:#151e33;border:1px solid #293752;border-radius:14px;padding:17px;margin:14px 0}
 
@@ -34,21 +34,15 @@ button:disabled{opacity:.5}
 
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 
-.metric{background:#0c1528;border-radius:10px;padding:13px}
+.metric{background:#0c1528;border-radius:10px;padding:13px;min-width:0}
 
 .metric small{display:block;color:#9eabc5;margin-bottom:7px}
 
-.metric strong{font-size:20px;overflow-wrap:anywhere}
+.metric strong{font-size:19px;overflow-wrap:anywhere}
 
 .verdict{font-size:21px;font-weight:bold;margin:8px 0}
 
 .green{color:#70e0b0}.yellow{color:#ffd36b}.red{color:#ff7777}
-
-.muted{color:#9eabc5;font-size:13px;line-height:1.5}
-
-ul{padding-left:20px;line-height:1.7}
-
-a{color:#70e0b0}
 
 #result{display:none}
 
@@ -58,23 +52,23 @@ a{color:#70e0b0}
 
 <body>
 
-<div class="wrap">
+<main>
 
 <h1>EarlyMove</h1>
 
-<div class="sub">Find stocks showing signs of a move before chasing a breakout.</div>
+<p class="sub">Find potential penny-stock momentum before chasing a breakout.</p>
 
 <div class="card">
 
-<label for="ticker"><b>Enter stock ticker</b></label>
+<b>Stock ticker</b>
 
 <input id="ticker" placeholder="Example: MOBX" maxlength="12">
 
 <button id="go" onclick="analyze()">ANALYZE STOCK</button>
 
-<p class="muted">No API key required. Data is retrieved from Yahoo Finance. Some symbols or requests may not be available.</p>
+<p class="muted">No API key required. Uses public Yahoo Finance chart data through a third-party proxy. Data availability is not guaranteed.</p>
 
-<div id="status" class="muted"></div>
+<div id="status" class="muted">Ready.</div>
 
 </div>
 
@@ -82,9 +76,9 @@ a{color:#70e0b0}
 
 <div class="card">
 
-<div class="muted" id="company"></div>
+<div id="company" class="muted"></div>
 
-<div class="verdict" id="verdict"></div>
+<div id="verdict" class="verdict"></div>
 
 <div id="reason" class="muted"></div>
 
@@ -112,7 +106,7 @@ a{color:#70e0b0}
 
 <div class="card">
 
-<h3>What the data suggests</h3>
+<h3>Momentum signals</h3>
 
 <ul id="signals"></ul>
 
@@ -120,7 +114,7 @@ a{color:#70e0b0}
 
 <div class="card">
 
-<h3>Potential trade levels</h3>
+<h3>Illustrative price levels</h3>
 
 <div class="grid">
 
@@ -134,23 +128,15 @@ a{color:#70e0b0}
 
 </div>
 
-<p class="muted">Illustrative levels only, not verified support/resistance or a recommendation to buy. Actual execution prices may differ.</p>
-
-</div>
-
-<div class="card">
-
-<h3>Recent headlines</h3>
-
-<div id="news" class="muted">News not loaded.</div>
+<p class="muted">These are mathematical examples, not verified support or resistance, forecasts, or buy recommendations.</p>
 
 </div>
 
 </div>
 
-<div class="muted">EarlyMove is a research tool, not financial advice. Yahoo Finance data may be delayed, incomplete, or unavailable. Always verify prices and volume with your broker before trading.</div>
+<p class="muted">EarlyMove is an experimental research tool. Quotes may be delayed or incomplete. Verify all information with your broker before trading.</p>
 
-</div>
+</main>
 
 <script>
 
@@ -160,13 +146,31 @@ const money=n=>"$"+Number(n).toFixed(4);
 
 const compact=n=>Number(n).toLocaleString("en-US",{notation:"compact",maximumFractionDigits:2});
 
-async function getJSON(url){
+async function fetchChart(symbol){
 
- const r=await fetch(url);
+ const target="https://query1.finance.yahoo.com/v8/finance/chart/"+encodeURIComponent(symbol)+"?range=3mo&interval=1d";
 
- if(!r.ok) throw new Error("Data provider returned HTTP "+r.status);
+ const proxy="https://api.allorigins.win/raw?url="+encodeURIComponent(target);
 
- return await r.json();
+ const controller=new AbortController();
+
+ const timeout=setTimeout(()=>controller.abort(),15000);
+
+ try{
+
+  const response=await fetch(proxy,{signal:controller.signal,cache:"no-store"});
+
+  if(!response.ok)throw new Error("The data proxy returned HTTP "+response.status);
+
+  const data=await response.json();
+
+  if(data.chart?.error)throw new Error(data.chart.error.description||"Yahoo Finance rejected this ticker.");
+
+  if(!data.chart?.result?.length)throw new Error("No stock data found. Check the ticker.");
+
+  return data.chart.result[0];
+
+ }finally{clearTimeout(timeout);}
 
 }
 
@@ -180,85 +184,75 @@ async function analyze(){
 
  $("result").style.display="none";
 
- $("status").textContent="Checking price, volume and momentum...";
+ $("status").textContent="Retrieving stock data...";
 
  try{
 
-  const url="https://query1.finance.yahoo.com/v8/finance/chart/"+encodeURIComponent(symbol)+"?range=3mo&interval=1d";
-
-  const data=await getJSON(url);
-
-  const result=data.chart&&data.chart.result&&data.chart.result[0];
-
-  if(!result) throw new Error("No data found for "+symbol+". Check the ticker.");
+  const result=await fetchChart(symbol);
 
   const q=result.indicators.quote[0];
 
-  const closes=(q.close||[]).map(Number);
+  const closes=q.close||[];
 
-  const volumes=(q.volume||[]).map(Number);
+  const volumes=q.volume||[];
 
-  const valid=[];
+  const rows=[];
 
-  for(let i=0;i<Math.min(closes.length,volumes.length);i++){
+  for(let i=0;i<closes.length;i++){
 
-   if(Number.isFinite(closes[i])&&closes[i]>0&&Number.isFinite(volumes[i]))
+   if(closes[i]!=null&&Number.isFinite(Number(closes[i]))&&Number(volumes[i])>=0)
 
-    valid.push({close:closes[i],volume:volumes[i]});
+    rows.push({close:Number(closes[i]),volume:Number(volumes[i])});
 
   }
 
-  if(valid.length<22) throw new Error("Not enough trading history to analyze this ticker.");
+  if(rows.length<22)throw new Error("Not enough trading history for this analysis.");
 
-  const last=valid[valid.length-1],prev=valid[valid.length-2];
+  const last=rows[rows.length-1];
 
-  const avg=valid.slice(-21,-1).reduce((s,x)=>s+x.volume,0)/20;
+  const previous=rows[rows.length-2];
 
-  const rv=avg>0?last.volume/avg:0;
+  const avg=rows.slice(-21,-1).reduce((s,x)=>s+x.volume,0)/20;
 
-  const day=(last.close/prev.close-1)*100;
+  const relative=avg>0?last.volume/avg:0;
 
-  const five=(last.close/valid[valid.length-6].close-1)*100;
+  const daily=(last.close/previous.close-1)*100;
 
-  const recentHigh=Math.max(...valid.slice(-20).map(x=>x.close));
+  const five=(last.close/rows[rows.length-6].close-1)*100;
 
-  const aboveLow=last.close>valid[valid.length-6].close;
+  const high=Math.max(...rows.slice(-20).map(x=>x.close));
 
   const signals=[];
 
-  if(rv>=2)signals.push("Unusual volume: latest daily volume is "+rv.toFixed(2)+" times its prior 20-session average.");
+  signals.push(relative>=2?"Unusual volume: "+relative.toFixed(2)+" times the prior 20-session average.":"Volume is not yet twice its recent average.");
 
-  else signals.push("Volume is not yet unusually high compared with its 20-session average.");
+  signals.push(daily>0?"Latest daily close increased.":"Latest daily close declined.");
 
-  if(day>0)signals.push("Latest daily close is higher than the previous session.");
+  signals.push(five>0?"Positive five-session momentum.":"Negative five-session momentum.");
 
-  else signals.push("Latest daily close is lower than the previous session.");
+  signals.push(last.close>=high*.97?"Price is within 3% of its 20-session closing high.":"Price remains below its recent closing high.");
 
-  if(five>0)signals.push("Positive five-session price momentum.");
+  let verdict="WAIT — NEEDS CONFIRMATION";
 
-  else signals.push("Negative five-session price momentum.");
+  let cls="yellow";
 
-  if(last.close>=recentHigh*.97)signals.push("Price is near its highest closing level of the last 20 sessions.");
+  let reason="The setup does not yet show enough combined evidence.";
 
-  else signals.push("Price is below its recent 20-session closing high.");
+  if(relative>=2&&daily>0&&five>0&&last.close>=high*.97){
 
-  let verdict="WAIT — NEEDS CONFIRMATION",cls="yellow",why="The setup does not yet show enough combined evidence.";
+   verdict="MOMENTUM WATCH";
 
-  if(rv>=2&&day>0&&five>0&&last.close>=recentHigh*.97){
+   cls="green";
 
-   verdict="MOMENTUM WATCH",cls="green";
+   reason="Volume and price momentum are aligned. Watch for confirmation; this is not a buy signal.";
 
-   why="Volume, short-term momentum and price strength are aligned. This is a watch signal, not a buy signal.";
+  }else if(daily< -5||five< -15){
 
-  }else if(day< -5||five< -15){
+   verdict="AVOID FOR NOW";
 
-   verdict="AVOID FOR NOW",cls="red";
+   cls="red";
 
-   why="Recent price weakness makes this a risky setup.";
-
-  }else if(rv<1){
-
-   why="Volume is below its recent average. Wait for stronger participation.";
+   reason="Recent price weakness makes this a risky setup.";
 
   }
 
@@ -268,23 +262,31 @@ async function analyze(){
 
   $("verdict").className="verdict "+cls;
 
-  $("reason").textContent=why;
+  $("reason").textContent=reason;
 
   $("price").textContent=money(last.close);
 
-  $("change").textContent=(day>=0?"+":"")+day.toFixed(2)+"%";
+  $("change").textContent=(daily>=0?"+":"")+daily.toFixed(2)+"%";
 
   $("volume").textContent=compact(last.volume);
 
-  $("rvol").textContent=rv.toFixed(2)+"x";
+  $("rvol").textContent=relative.toFixed(2)+"x";
 
   $("avgvol").textContent=compact(avg);
 
   $("five").textContent=(five>=0?"+":"")+five.toFixed(2)+"%";
 
-  $("signals").innerHTML="";
+  $("signals").replaceChildren();
 
-  signals.forEach(s=>{const li=document.createElement("li");li.textContent=s;$("signals").appendChild(li);});
+  signals.forEach(s=>{
+
+   const li=document.createElement("li");
+
+   li.textContent=s;
+
+   $("signals").appendChild(li);
+
+  });
 
   $("entry").textContent=money(last.close);
 
@@ -294,17 +296,23 @@ async function analyze(){
 
   $("target2").textContent=money(last.close*1.20);
 
-  $("news").textContent="News headlines are not included in this first version.";
-
   $("result").style.display="block";
 
-  $("status").textContent="Analysis complete. Daily data may be delayed.";
+  $("status").textContent="Analysis complete. Latest available daily data shown.";
 
- }catch(e){
+ }catch(error){
 
-  $("status").textContent="Couldn't retrieve data: "+e.message+". Try again later or check the ticker.";
+  let message=error.message||"Unknown error";
 
- }finally{$("go").disabled=false;}
+  if(error.name==="AbortError")message="The data request timed out";
+
+  $("status").textContent="Couldn't retrieve data: "+message+". The free data service or proxy may be unavailable.";
+
+ }finally{
+
+  $("go").disabled=false;
+
+ }
 
 }
 
